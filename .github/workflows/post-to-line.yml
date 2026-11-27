@@ -1,0 +1,31 @@
+name: LINEに締切まとめを投稿
+
+on:
+  # 新しい締切まとめExcelが output/ に追加されたら自動で投稿
+  push:
+    branches: [main]
+    paths:
+      - "output/28sotsu_shimekiri_*.xlsx"
+  # Actions画面から手動で実行（テスト投稿用）
+  workflow_dispatch:
+    inputs:
+      test_mode:
+        description: "先頭に【テスト】をつける"
+        type: boolean
+        default: true
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl
+      - name: LINEに投稿
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_GROUP_ID: ${{ secrets.LINE_GROUP_ID }}
+          TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test_mode && 'true' || 'false' }}
+        run: python scripts/post_line.py
