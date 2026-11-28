@@ -69,6 +69,10 @@ def build_message(path, base, rows, test=False):
     lines.append("▼Excelファイルをダウンロード（PC向け）")
     lines.append(url)
     lines.append("")
+    companies_url = f"https://raw.githubusercontent.com/{repo}/main/companies.xlsx"
+    lines.append("▼対象企業の一覧（採用ページのリンクつき・気になる企業は各自でも確認を）")
+    lines.append("https://view.officeapps.live.com/op/view.aspx?src=" + urllib.parse.quote(companies_url, safe=""))
+    lines.append("")
     lines.append("※締切は変更されることがあります。応募前に必ず各社のマイページで確認してください")
     return "\n".join(lines)
 
