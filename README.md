@@ -1,6 +1,9 @@
 # shukatsu-line-digest
 
-28卒向けの本選考・インターンの締切情報を毎週日曜にまとめ、LINEグループに投稿する仕組みです。
+28卒向けの就活LINEグループに、自動で情報を投稿する仕組みです。
+
+- 締切まとめ：本選考・インターンの締切情報を毎週木曜にまとめて投稿
+- ケース面接の練習問題：毎週火曜・土曜に、問題画像と解説PDFを投稿
 
 ## ファイル構成
 
@@ -13,6 +16,11 @@
 | `scripts/companies_io.py` | 企業リストExcelの読み書き |
 | `scripts/post_line.py` | 最新のExcelを読んで、要約とリンクをLINEに投稿するスクリプト |
 | `.github/workflows/post-to-line.yml` | Excelが追加されたら自動で投稿するGitHub Actions |
+| `cases/YYYY-MM-DD/case.md` | ケース面接の問題と解説（元原稿）。`case.pdf`（解説PDF）と `problem.png`（問題画像）はActionsが自動で作る |
+| `docs/case_sample.md` | ケース問題の書き方の見本 |
+| `scripts/build_case.py` | case.md から解説PDFと問題画像を作るスクリプト |
+| `scripts/post_case_line.py` | 最新の問題を「案内文＋問題画像」でLINEに投稿するスクリプト |
+| `.github/workflows/post-case-to-line.yml` | case.md が追加されたらPDF・画像を作って投稿するGitHub Actions |
 
 ## 企業を追加・除外するとき
 
@@ -40,3 +48,9 @@ Actions タブ →「LINEに締切まとめを投稿」→「Run workflow」で�
 
 - `LINE_CHANNEL_ACCESS_TOKEN`：LINEのチャネルアクセストークン（長期）
 - `LINE_GROUP_ID`：投稿先のLINEグループID
+
+## ケース面接の練習問題
+
+- `cases/YYYY-MM-DD/case.md` を追加して main に push すると、Actions が解説PDFと問題画像を作り、LINEに投稿します
+- PDFと画像は jsDelivr（GitHubのファイルをブラウザで開ける形で配信するCDN）経由のリンクで届きます
+- テスト投稿：Actions タブ →「LINEにケース面接の問題を投稿」→「Run workflow」

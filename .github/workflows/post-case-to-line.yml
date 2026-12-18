@@ -1,0 +1,66 @@
+name: LINEにケース面接の問題を投稿
+
+on:
+  # 新しい問題（cases/日付/case.md）が追加されたら、PDFと画像を作って投稿
+  push:
+    branches: [main]
+    paths:
+      - "cases/*/case.md"
+  # Actions画面から手動で実行（最新の問題をテスト投稿）
+  workflow_dispatch:
+    inputs:
+      test_mode:
+        description: "先頭に【テスト】をつける"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: post-case
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 日本語フォントなどを用意
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-cjk poppler-utils
+          pip install -q weasyprint markdown pyyaml
+      - name: PDFと問題画像を作ってコミット
+        run: |
+          latest=$(ls -d cases/*/ | grep -v '/_' | sort | tail -1)
+          if [ "${{ github.event_name }}" = "push" ] || [ ! -f "${latest}case.pdf" ]; then
+            python scripts/build_case.py "${latest}case.md"
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "${latest}case.pdf" "${latest}problem.png"
+            git diff --cached --quiet || git commit -m "ケース問題のPDFと画像を作成（${latest}） [skip ci]"
+            git push
+          fi
+          echo "FILE_REF=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "CASE_DIR=${latest%/}" >> "$GITHUB_ENV"
+      - name: 配信用URLが開けるまで待つ
+        run: |
+          for f in case.pdf problem.png; do
+            url="https://cdn.jsdelivr.net/gh/${GITHUB_REPOSITORY}@${FILE_REF}/${CASE_DIR}/${f}"
+            for i in $(seq 1 12); do
+              code=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+              [ "$code" = "200" ] && echo "OK $url" && break
+              echo "待機中（$code）$url"; sleep 10
+            done
+            [ "$code" = "200" ] || { echo "配信用URLが開けませんでした: $url"; exit 1; }
+          done
+      - name: LINEに投稿
+        env:
+          LINE_CHANNEL_ACCESS_TOKEN: ${{ secrets.LINE_CHANNEL_ACCESS_TOKEN }}
+          LINE_GROUP_ID: ${{ secrets.LINE_GROUP_ID }}
+          TEST_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.test_mode && 'true' || 'false' }}
+        run: python scripts/post_case_line.py
